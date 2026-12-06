@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchCityCommission } from "@/lib/publicSettings";
 import { useVendor } from "@/hooks/useVendor";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -131,9 +132,7 @@ export default function VendorCreateOffer() {
     queryKey: ["franchise-by-city", effectiveCity],
     queryFn: async () => {
       if (!effectiveCity) return null;
-      const { data, error } = await supabase.rpc("get_city_commission", { p_city: effectiveCity });
-      if (error) throw error;
-      return data?.[0] ?? null;
+      return fetchCityCommission(effectiveCity);
     },
     enabled: !!effectiveCity,
   });
