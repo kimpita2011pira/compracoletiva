@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { fetchPublicPlatformSettings } from "@/lib/publicSettings";
 
 export type AdminFeeStatus =
   | { kind: "hidden" } // vendor/admin/franchisee or fee = 0
@@ -25,12 +26,12 @@ export function useAdminFeeStatus() {
       if (!isBuyer) return { kind: "hidden" };
 
       const [settingsRes, profileRes, walletRes] = await Promise.all([
-        (supabase as any).from("platform_settings").select("monthly_admin_fee").eq("id", true).maybeSingle(),
+        fetchPublicPlatformSettings(),
         (supabase as any).from("profiles").select("admin_fee_exempt").eq("id", user.id).maybeSingle(),
         supabase.from("wallets").select("balance").eq("user_id", user.id).maybeSingle(),
       ]);
 
-      const fee = Number(settingsRes.data?.monthly_admin_fee ?? 0);
+      const fee = Number(settingsRes.monthly_admin_fee ?? 0);
       if (!fee || fee <= 0) return { kind: "hidden" };
       if (profileRes.data?.admin_fee_exempt) return { kind: "exempt", fee };
 

@@ -1019,6 +1019,12 @@ export type Database = {
       }
       delete_vendor_offer: { Args: { p_offer_id: string }; Returns: undefined }
       fix_vendor_offer_credits: { Args: { p_offer_id: string }; Returns: Json }
+      get_city_commission: {
+        Args: { p_city: string }
+        Returns: {
+          commission_rate: number
+        }[]
+      }
       get_franchisee_cities: {
         Args: { _user_id: string }
         Returns: {
@@ -1051,6 +1057,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      get_public_platform_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          how_to_use_manual_url: string
+          how_to_use_video_url: string
+          logo_url: string
+          monthly_admin_fee: number
+        }[]
       }
       get_vendor_secrets: {
         Args: { _vendor_id: string }

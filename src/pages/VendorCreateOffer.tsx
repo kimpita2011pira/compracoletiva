@@ -131,13 +131,9 @@ export default function VendorCreateOffer() {
     queryKey: ["franchise-by-city", effectiveCity],
     queryFn: async () => {
       if (!effectiveCity) return null;
-      const { data } = await supabase
-        .from("franchise_cities")
-        .select("franchise_id, franchises!inner(id, active, commission_rate)")
-        .eq("city", effectiveCity)
-        .eq("franchises.active", true)
-        .maybeSingle();
-      return (data as any)?.franchises ?? null;
+      const { data, error } = await supabase.rpc("get_city_commission", { p_city: effectiveCity });
+      if (error) throw error;
+      return data?.[0] ?? null;
     },
     enabled: !!effectiveCity,
   });
