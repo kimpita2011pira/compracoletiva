@@ -29,6 +29,7 @@ export type Database = {
           user_id: string
           zip_code: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           complement?: string | null
@@ -69,6 +70,7 @@ export type Database = {
           record_id: string
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id: string
@@ -99,6 +101,7 @@ export type Database = {
           partner_name: string | null
           state: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           city: string
@@ -126,6 +129,7 @@ export type Database = {
           offer_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -156,6 +160,7 @@ export type Database = {
           id: string
           state: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           created_at?: string
@@ -191,6 +196,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           commission_rate?: number
@@ -223,6 +229,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -251,6 +258,7 @@ export type Database = {
           offer_id: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -282,6 +290,7 @@ export type Database = {
           offer_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -311,6 +320,7 @@ export type Database = {
           suggestion_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -345,6 +355,7 @@ export type Database = {
           user_id: string
           votes_count: number
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           city?: string | null
@@ -394,6 +405,7 @@ export type Database = {
           updated_at: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: Database["public"]["Enums"]["offer_category"] | null
           city?: string | null
@@ -474,6 +486,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_id?: string | null
           created_at?: string
@@ -528,6 +541,7 @@ export type Database = {
           monthly_admin_fee: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           how_to_use_manual_url?: string | null
           how_to_use_video_url?: string | null
@@ -552,6 +566,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           id?: string
@@ -578,6 +593,7 @@ export type Database = {
           type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           city?: string | null
@@ -620,6 +636,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_fee_exempt?: boolean
           avatar_url?: string | null
@@ -664,6 +681,7 @@ export type Database = {
           message: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -683,21 +701,22 @@ export type Database = {
       reconciliation_reports: {
         Row: {
           created_at: string | null
-          discrepancies: Json
+          discrepancies: NonNullable<Json>
           id: string
           status: string | null
           total_discrepancies: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
-          discrepancies: Json
+          discrepancies: NonNullable<Json>
           id?: string
           status?: string | null
           total_discrepancies?: number | null
         }
         Update: {
           created_at?: string | null
-          discrepancies?: Json
+          discrepancies?: NonNullable<Json>
           id?: string
           status?: string | null
           total_discrepancies?: number | null
@@ -713,6 +732,7 @@ export type Database = {
           rating: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -747,6 +767,7 @@ export type Database = {
           month: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           charged_at?: string
@@ -769,6 +790,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -795,6 +817,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           cnpj?: string | null
@@ -833,6 +856,7 @@ export type Database = {
           type: Database["public"]["Enums"]["transaction_type"]
           wallet_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -868,6 +892,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           id?: string
@@ -894,6 +919,7 @@ export type Database = {
           user_id: string
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           amount: number
@@ -936,7 +962,7 @@ export type Database = {
         Returns: undefined
       }
       admin_list_vendors: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           city: string | null
           cnpj: string | null
@@ -958,7 +984,7 @@ export type Database = {
         }
       }
       admin_list_wallets: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           balance: number
           company_name: string
@@ -987,7 +1013,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      delete_user_account: { Args: never; Returns: undefined }
+      delete_user_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       delete_vendor_offer: { Args: { p_offer_id: string }; Returns: undefined }
       fix_vendor_offer_credits: { Args: { p_offer_id: string }; Returns: Json }
       get_franchisee_cities: {
@@ -997,9 +1026,12 @@ export type Database = {
           state: string
         }[]
       }
-      get_internal_webhook_secret: { Args: never; Returns: string }
+      get_internal_webhook_secret: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_my_vendor: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           city: string | null
           cnpj: string | null
@@ -1042,7 +1074,10 @@ export type Database = {
         Args: { p_new_offer_id: string; p_source_offer_id: string }
         Returns: undefined
       }
-      notify_users_missing_address: { Args: never; Returns: undefined }
+      notify_users_missing_address: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       pause_vendor_offer: { Args: { p_offer_id: string }; Returns: undefined }
       process_franchisee_commission: {
         Args: { p_offer_id: string }
@@ -1070,10 +1105,19 @@ export type Database = {
         Args: { p_discrepancies: Json }
         Returns: string
       }
-      run_monthly_admin_fee: { Args: never; Returns: Json }
-      run_wallet_reconciliation: { Args: never; Returns: string }
-      test_commission_notification: { Args: never; Returns: boolean }
-      validate_expired_offers: { Args: never; Returns: Json }
+      run_monthly_admin_fee: { Args: Record<PropertyKey, never>; Returns: Json }
+      run_wallet_reconciliation: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      test_commission_notification: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      validate_expired_offers: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       vendor_list_offer_orders: {
         Args: { p_offer_id: string }
         Returns: {
