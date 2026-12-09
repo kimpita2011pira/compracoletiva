@@ -1,10 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { trustedReturnOrigin, validDepositAmount } from "../_shared/paymentSafety.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+const depositSchema = z.object({
+  amount: z.number().refine(validDepositAmount, "Informe um valor válido em reais e centavos, a partir de R$ 1,00"),
+  method: z.enum(["pix", "card"]),
+});
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -59,13 +61,15 @@ Deno.serve(async (req) => {
       ...(lastNameParts.length > 0 ? { last_name: lastNameParts.join(" ") } : {}),
     };
 
-    const { amount, method } = await req.json();
-    if (!amount || amount < 1) {
-      return new Response(JSON.stringify({ error: "Valor mínimo de R$ 1,00" }), {
+    const parsed = depositSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Informe um valor válido e um método de pagamento" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const { amount, method } = parsed.data;
 
     // Get or create wallet
     const { data: wallet } = await supabase
@@ -134,9 +138,7 @@ Deno.serve(async (req) => {
       // "Pagar" button when the buyer is detected as the same account that
       // owns the seller credential. Leaving the payer open lets checkout use
       // a separate buyer session/email, especially in sandbox tests.
-      const fallbackOrigin = "https://compracoletiva.lovable.app";
-      const requestOrigin = req.headers.get("origin") || fallbackOrigin;
-      const safeOrigin = requestOrigin.startsWith("https://") ? requestOrigin : fallbackOrigin;
+      const safeOrigin = trustedReturnOrigin(req.headers.get("origin"));
 
       const mpRes = await fetch("https://api.mercadopago.com/checkout/preferences", {
         method: "POST",

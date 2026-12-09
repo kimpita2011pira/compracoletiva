@@ -153,7 +153,7 @@ serve(async (req) => {
       };
     }
 
-    console.log('Sending to Zapier:', JSON.stringify(zapierPayload));
+    console.log('Sending event notification');
 
     const response = await fetch(ZAPIER_WEBHOOK_URL, {
       method: 'POST',
@@ -161,8 +161,7 @@ serve(async (req) => {
       body: JSON.stringify(zapierPayload),
     });
 
-    const responseText = await response.text();
-    console.log('Zapier response:', response.status, responseText);
+    console.log('Notification delivery status:', response.status);
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

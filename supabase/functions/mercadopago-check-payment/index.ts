@@ -1,10 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { unavailablePayment } from "../_shared/paymentSafety.ts";
 
 const jsonResponse = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -55,8 +52,9 @@ Deno.serve(async (req) => {
     }
     const userId = claimsData.claims.sub as string;
 
-    const { payment_id } = await req.json();
-    const paymentId = normalizePaymentId(payment_id);
+    const parsed = z.object({ payment_id: z.union([z.string().regex(/^\d{1,30}$/), z.number().int().positive().safe()]) })
+      .safeParse(await req.json().catch(() => null));
+    const paymentId = parsed.success ? normalizePaymentId(parsed.data.payment_id) : null;
     if (!paymentId) {
       return jsonResponse({ error: "payment_id required" }, 400);
     }
@@ -65,9 +63,7 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Bearer ${MP_TOKEN}` },
     });
     if (!mpRes.ok) {
-      const errText = await mpRes.text();
-      console.error(`MP fetch error [${mpRes.status}] for payment ${paymentId}:`, errText);
-      return jsonResponse({ status: "not_found", credited: false, retryable: true }, 200);
+      return jsonResponse(unavailablePayment(), 200);
     }
     const payment = await mpRes.json();
 
@@ -76,7 +72,7 @@ Deno.serve(async (req) => {
 
     // Ownership check via metadata/external_reference
     if (paymentUserId !== userId) {
-      return jsonResponse({ error: "Forbidden" }, 403);
+      return jsonResponse(unavailablePayment(), 200);
     }
 
     if (payment.status !== "approved") {

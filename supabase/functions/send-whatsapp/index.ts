@@ -69,7 +69,7 @@ serve(async (req) => {
     const profile = profiles?.[0];
 
     if (!profile?.whatsapp) {
-      console.log(`User ${userId} has no WhatsApp number, skipping`);
+      console.log("WhatsApp notification skipped: no contact");
       return new Response(JSON.stringify({ success: true, skipped: true, reason: 'no_whatsapp' }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -100,7 +100,7 @@ serve(async (req) => {
       },
     };
 
-    console.log(`Sending WhatsApp to ${phone}: ${title}`);
+    console.log("Sending WhatsApp notification");
 
     const waResponse = await fetch(graphUrl, {
       method: 'POST',
@@ -112,10 +112,10 @@ serve(async (req) => {
     });
 
     const waResult = await waResponse.json();
-    console.log('WhatsApp API response:', JSON.stringify(waResult));
+    console.log('WhatsApp delivery status:', waResponse.status);
 
     if (!waResponse.ok) {
-      console.error('WhatsApp API error:', waResult);
+      console.error('WhatsApp delivery failed:', waResponse.status);
       // Don't throw — we don't want to break the trigger flow
       return new Response(JSON.stringify({ success: false, error: waResult }), {
         status: 200,

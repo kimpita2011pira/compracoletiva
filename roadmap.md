@@ -1,7 +1,9 @@
 # Selected security fixes
 
-- [x] Restrict settings reads while preserving public fee and help content.
-- [x] Restrict votes to their owner and suggestions to their city/author.
-- [x] Restrict franchise cities to their franchise owner and administrators.
-- [x] Restrict platform-settings file reads to owners and administrators.
-- [x] Verify protections and update only the five selected findings.
+- [x] Protect role assignment, sensitive profile/vendor fields and withdrawal approvals.
+- [x] Scope financial and franchise functions; prevent fabricated orders and duplicate payouts.
+- [x] Validate payment requests, trusted return destinations and payment ownership responses.
+- [x] Remove personal details from notification logs.
+- [x] Exercise protections, run tests and update only the 28 selected findings.
+
+Selected findings: 26 corrected; 2 reviewed as legitimate own-wallet deposit behavior. No other findings changed.
