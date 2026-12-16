@@ -74,7 +74,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         roles = await fetchRoles(user.id);
       }
       if (isMounted) {
-        setState({ user, session, loading: false, roles });
+        // Não apagar um usuário já reconhecido pelo listener (retorno OAuth):
+        // getSession pode resolver com null antes da sessão do hash ser processada.
+        setState(prev =>
+          prev.user && !user
+            ? { ...prev, loading: false }
+            : { user, session, loading: false, roles }
+        );
       }
     }).catch((err) => {
       console.error("getSession failed:", err);

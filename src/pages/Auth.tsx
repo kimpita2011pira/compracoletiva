@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { ShoppingBag, Store, ArrowLeft, ChevronsUpDown, Check, HelpCircle } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandItem } from "@/components/ui/command";
@@ -39,6 +40,23 @@ const Auth = () => {
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+
+  // Retorno do login social (Google/Apple): quando a sessão chega, sai da tela de login
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate("/", { replace: true });
+    }
+  }, [user, authLoading, navigate]);
+
+  // Erro devolvido no retorno do login social (vem no hash da URL)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const errorDescription = params.get("error_description");
+    if (errorDescription) {
+      toast({ title: "Erro ao entrar com Google", description: errorDescription, variant: "destructive" });
+    }
+  }, [toast]);
   const { states, cities, loadingStates, loadingCities } = useBrazilLocations(selectedState);
   const { data: platformSettings } = usePlatformSettings();
   const monthlyFee = Number(platformSettings?.monthly_admin_fee ?? 0);
