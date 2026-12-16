@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -462,12 +461,13 @@ const Auth = () => {
                         disabled={loading}
                         onClick={async () => {
                           setLoading(true);
-                          const { error } = await lovable.auth.signInWithOAuth("google", {
-                            redirect_uri: window.location.origin,
+                          const { error } = await supabase.auth.signInWithOAuth({
+                            provider: "google",
+                            options: { redirectTo: window.location.origin },
                           });
                           setLoading(false);
                           if (error) {
-                            const errorMsg = String(error);
+                            const errorMsg = error.message;
                             const message = errorMsg.includes("Failed to fetch") 
                               ? "Erro de conexão. Verifique sua internet e tente novamente."
                               : errorMsg;
@@ -491,12 +491,13 @@ const Auth = () => {
                         disabled={loading}
                         onClick={async () => {
                           setLoading(true);
-                          const { error } = await lovable.auth.signInWithOAuth("apple", {
-                            redirect_uri: window.location.origin,
+                          const { error } = await supabase.auth.signInWithOAuth({
+                            provider: "apple",
+                            options: { redirectTo: window.location.origin },
                           });
                           setLoading(false);
                           if (error) {
-                            const errorMsg = String(error);
+                            const errorMsg = error.message;
                             const message = errorMsg.includes("Failed to fetch") 
                               ? "Erro de conexão. Verifique sua internet e tente novamente."
                               : errorMsg;
