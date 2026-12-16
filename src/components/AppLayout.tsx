@@ -169,7 +169,7 @@ function AuthHeader({
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={signOut}
+                onClick={async () => { await signOut(); navigate("/auth", { replace: true }); }}
                 className="cursor-pointer text-destructive focus:text-destructive"
               >
                 <LogOut className="mr-2 h-4 w-4" /> Sair

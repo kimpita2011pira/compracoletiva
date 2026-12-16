@@ -45,17 +45,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // 1. Set up listener FIRST (recommended by Supabase docs)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      (_event, session) => {
         const user = session?.user ?? null;
         if (user) {
           if (isMounted) {
-            setState(prev => ({ ...prev, user, session }));
+            // loading false já junto com user/session: não segurar a tela
+            // esperando as roles (retorno do login com Google).
+            setState(prev => ({ ...prev, user, session, loading: false }));
           }
           // Use setTimeout to avoid potential deadlocks with async in callback
           setTimeout(async () => {
             const roles = await fetchRoles(user.id);
             if (isMounted) {
-              setState(prev => ({ ...prev, roles, loading: false }));
+              setState(prev => ({ ...prev, roles }));
             }
           }, 0);
         } else {
@@ -96,7 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } finally {
+      // Limpar a tela mesmo se a chamada ao servidor falhar ou demorar.
+      setState({ user: null, session: null, loading: false, roles: [] });
+    }
   };
 
   return (
