@@ -783,12 +783,12 @@ function ClosedOfferCard({ offer }: { offer: ClosedOfferWithInterest }) {
       {/* Content */}
       <div className="p-4 space-y-3">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          {offer.vendors?.company_name && (
-            <>
+          {offer.vendors?.company_name ? (
+            <span className="flex items-center gap-1.5">
               <Store className="h-3 w-3" />
-              {offer.vendors.company_name}
-            </>
-          )}
+              <span>{offer.vendors.company_name}</span>
+            </span>
+          ) : null}
         </div>
 
         <h3 className="font-display text-lg font-bold leading-tight line-clamp-2">
@@ -806,12 +806,12 @@ function ClosedOfferCard({ offer }: { offer: ClosedOfferWithInterest }) {
 
         <div className="flex items-center justify-between border-t pt-3">
           <span className="text-xs text-muted-foreground">
-            Encerrada em {new Date(offer.end_date).toLocaleDateString("pt-BR")}
+            {`Encerrada em ${new Date(offer.end_date).toLocaleDateString("pt-BR")}`}
           </span>
           <div className="flex items-center gap-1.5">
             <Heart className="h-4 w-4 fill-primary text-primary" />
             <span className="text-sm font-bold text-primary">{offer.interest_count}</span>
-            <span className="text-xs text-muted-foreground">interessado{offer.interest_count !== 1 ? "s" : ""}</span>
+            <span className="text-xs text-muted-foreground">{offer.interest_count !== 1 ? "interessados" : "interessado"}</span>
           </div>
         </div>
       </div>
