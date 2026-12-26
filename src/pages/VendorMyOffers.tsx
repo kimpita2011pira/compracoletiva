@@ -259,12 +259,21 @@ export default function VendorMyOffers() {
                   <AlertDialogTitle>Excluir oferta?</AlertDialogTitle>
                   <AlertDialogDescription className="space-y-3">
                     <p>
-                      Esta ação excluirá permanentemente a oferta <strong>"{offers.find(o => o.id === deleteId)?.title}"</strong>.
+                      Excluir definitivamente a oferta <strong>"{offers.find(o => o.id === deleteId)?.title}"</strong>?
                     </p>
                     <div className="rounded-lg bg-muted p-3 text-xs">
                       <strong>Status atual:</strong> {deleteId && STATUS_CONFIG[offers.find(o => o.id === deleteId)?.status || ""]?.label}
                       <br />
-                      <strong>Efeito:</strong> A oferta será removida do histórico. Só é possível excluir ofertas que não possuem pedidos.
+                      <strong>Efeito:</strong> A oferta some da vitrine, das buscas e da sua lista, e não pode ser recuperada por você. O registro fica guardado apenas com o administrador. Quem já comprou continua vendo o pedido normalmente.
+                      {(() => {
+                        const o = offers.find(o => o.id === deleteId);
+                        return o && o.status === "ATIVA" && (o.sold_quantity ?? 0) > 0 ? (
+                          <>
+                            <br />
+                            <strong className="text-destructive">Não dá para excluir agora:</strong> esta oferta está ativa e já tem vendas. Pause, cancele ou encerre a oferta primeiro; depois você poderá excluí-la.
+                          </>
+                        ) : null;
+                      })()}
                     </div>
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -272,6 +281,10 @@ export default function VendorMyOffers() {
                   <AlertDialogCancel>Voltar</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => deleteId && handleDelete(deleteId)}
+                    disabled={(() => {
+                      const o = offers.find(o => o.id === deleteId);
+                      return deleteOffer.isPending || (!!o && o.status === "ATIVA" && (o.sold_quantity ?? 0) > 0);
+                    })()}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
                     Sim, excluir

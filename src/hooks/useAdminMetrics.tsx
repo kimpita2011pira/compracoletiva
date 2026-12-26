@@ -19,6 +19,13 @@ export interface AdminMetrics {
     quantity: number;
     offer_title: string;
   }[];
+  deletedOffers: {
+    id: string;
+    title: string;
+    status: string;
+    deleted_at: string;
+    vendor_name: string;
+  }[];
   ordersByStatus: { status: string; count: number }[];
   offersByStatus: { status: string; count: number }[];
   dailyRevenue: { date: string; revenue: number; orders: number }[];
@@ -86,6 +93,21 @@ export function useAdminMetrics(days: number = 14) {
       const vendors = vendorsRes.data ?? [];
       const offers = offersRes.data ?? [];
 
+      // Ofertas excluídas pelo vendedor (só o admin enxerga).
+      // Se a coluna ainda não existir no banco, fica lista vazia.
+      const { data: deletedData } = await (supabase as any)
+        .from("offers")
+        .select("id, title, status, deleted_at, vendors(company_name)")
+        .not("deleted_at", "is", null)
+        .order("deleted_at", { ascending: false });
+      const deletedOffers = ((deletedData ?? []) as any[]).map((o) => ({
+        id: o.id,
+        title: o.title,
+        status: o.status,
+        deleted_at: o.deleted_at,
+        vendor_name: o.vendors?.company_name ?? "Vendedor",
+      }));
+
       // Orders by status
       const statusCounts: Record<string, number> = {};
       let totalRevenue = 0;
@@ -134,6 +156,7 @@ export function useAdminMetrics(days: number = 14) {
         totalOffers: offers.length,
         activeOffers: offers.filter(o => o.status === "ATIVA").length,
         closedOffers: offers.filter(o => ["VALIDADA", "CANCELADA", "ENCERRADA"].includes(o.status)).length,
+        deletedOffers,
         totalOrders: orders.length,
         totalRevenue,
         platformBalance: Number(platformWalletRes.data?.balance ?? 0),

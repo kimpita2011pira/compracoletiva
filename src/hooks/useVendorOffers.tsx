@@ -8,6 +8,7 @@ type OfferStatus = Database["public"]["Enums"]["offer_status"];
 
 export type VendorOffer = Tables<"offers"> & {
   orders_count?: number;
+  deleted_at?: string | null;
 };
 
 export function useVendorOffers() {
@@ -23,7 +24,7 @@ export function useVendorOffers() {
         .eq("vendor_id", vendor.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as VendorOffer[];
+      return ((data ?? []) as VendorOffer[]).filter((o) => !o.deleted_at);
     },
     enabled: !!vendor,
     staleTime: 1000 * 60,
@@ -65,7 +66,13 @@ export function useDeleteOffer() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vendor-offers"] });
-      toast({ title: "Oferta excluída com sucesso" });
+      queryClient.invalidateQueries({ queryKey: ["offers-active"] });
+      queryClient.invalidateQueries({ queryKey: ["offers-closed"] });
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      toast({
+        title: "Oferta excluída",
+        description: "Ela saiu da vitrine e da sua lista. O registro ficou guardado com o administrador.",
+      });
     },
     onError: (error: any) => {
       toast({

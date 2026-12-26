@@ -23,6 +23,7 @@ export function useOfferDetail(offerId: string | undefined) {
         .eq("id", offerId!)
         .single();
       if (error) throw error;
+      if ((data as OfferWithVendor).deleted_at) throw new Error("Oferta não encontrada");
       return data as OfferWithVendor & { vendors: { company_name: string; description: string | null } | null };
     },
   });

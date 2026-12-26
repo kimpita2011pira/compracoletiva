@@ -30,7 +30,7 @@ export function useClosedOffers() {
       const allClosed = [
         ...((statusClosed ?? []) as OfferWithVendor[]),
         ...((expiredActive ?? []) as OfferWithVendor[]),
-      ];
+      ].filter((o) => !o.deleted_at);
 
       if (allClosed.length === 0) return [] as ClosedOfferWithInterest[];
 

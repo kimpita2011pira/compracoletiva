@@ -260,6 +260,40 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="rounded-xl border bg-card p-5 shadow-sm">
+                  <h3 className="mb-4 font-display text-lg font-bold">Ofertas Excluídas pelo Vendedor</h3>
+                  {metrics.deletedOffers.length === 0 ? (
+                    <p className="py-8 text-center text-muted-foreground">Nenhuma oferta excluída</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b text-left text-muted-foreground">
+                            <th className="pb-2 pr-4">Oferta</th>
+                            <th className="pb-2 pr-4">Vendedor</th>
+                            <th className="pb-2 pr-4">Status</th>
+                            <th className="pb-2">Exclusão</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {metrics.deletedOffers.map((o) => (
+                            <tr key={o.id} className="border-b last:border-0">
+                              <td className="py-2 pr-4 font-medium truncate max-w-[200px]">{o.title}</td>
+                              <td className="py-2 pr-4">{o.vendor_name}</td>
+                              <td className="py-2 pr-4"><Badge variant="outline" className="text-[10px]">{o.status}</Badge></td>
+                              <td className="py-2">
+                                <Badge variant="destructive" className="text-[10px]">
+                                  Excluída pelo vendedor em {new Date(o.deleted_at).toLocaleDateString("pt-BR")}
+                                </Badge>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border bg-card p-5 shadow-sm">
                   <div className="mb-4 flex items-center justify-between">
                     <h3 className="font-display text-lg font-bold">Receita</h3>
                     <div className="flex gap-1 rounded-lg border bg-muted/50 p-0.5">
