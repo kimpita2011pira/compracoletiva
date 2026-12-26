@@ -14,7 +14,7 @@ export function useClosedOffers() {
       const { data: statusClosed, error: err1 } = await supabase
         .from("offers")
         .select("*, vendors(company_name)")
-        .in("status", ["VALIDADA", "CANCELADA", "ENCERRADA"])
+        .in("status", ["VALIDADA", "CANCELADA", "ENCERRADA", "EXPIRADA"])
         .order("end_date", { ascending: false });
       if (err1) throw err1;
 

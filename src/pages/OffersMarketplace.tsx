@@ -119,7 +119,7 @@ export default function OffersMarketplace() {
     if (closedCityFilter !== "all") result = result.filter((o) => (o as any).city === closedCityFilter);
     if (closedStatusFilter !== "all") {
       if (closedStatusFilter === "EXPIRED") {
-        result = result.filter((o) => o.status === "ATIVA");
+        result = result.filter((o) => o.status === "ATIVA" || o.status === "EXPIRADA");
       } else {
         result = result.filter((o) => o.status === closedStatusFilter);
       }
@@ -741,6 +741,7 @@ const closedStatusLabels: Record<string, { label: string; variant: "default" | "
   VALIDADA: { label: "Validada", variant: "default" },
   CANCELADA: { label: "Cancelada", variant: "destructive" },
   ENCERRADA: { label: "Encerrada", variant: "secondary" },
+  EXPIRADA: { label: "Expirada", variant: "secondary" },
 };
 
 function ClosedOfferCard({ offer }: { offer: ClosedOfferWithInterest }) {
