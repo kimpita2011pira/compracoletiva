@@ -256,6 +256,11 @@ export default function OfferDetailPage() {
                 {offer.delivery_fee ? ` +R$ ${Number(offer.delivery_fee).toFixed(2).replace(".", ",")}` : ""}
               </div>
             )}
+            {(offer as any).delivery_date && (
+              <span className="inline-flex items-center gap-1 text-xs bg-muted px-2.5 py-1 rounded-full">
+                <Truck className="h-3.5 w-3.5 text-muted-foreground" /> Entrega em {new Date(`${(offer as any).delivery_date}T12:00:00`).toLocaleDateString("pt-BR")}
+              </span>
+            )}
             {offer.estimated_delivery_time && (
               <div className="flex items-center gap-1.5 rounded-full border px-3 py-1.5">
                 <Clock className="h-3.5 w-3.5 text-muted-foreground" /> {offer.estimated_delivery_time}

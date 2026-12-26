@@ -16,6 +16,7 @@ export interface OrderWithOffer {
     title: string;
     image_url: string | null;
     vendor_name: string;
+    delivery_date: string | null;
   } | null;
 }
 
@@ -30,7 +31,7 @@ export function useOrders() {
         .from("orders")
         .select(`
           id, quantity, unit_price, total_price, status, delivery_type, created_at, updated_at,
-          offers ( id, title, image_url, vendors ( company_name ) )
+          offers ( id, title, image_url, delivery_date, vendors ( company_name ) )
         `)
         .eq("user_id", user!.id)
         .order("created_at", { ascending: false });
@@ -52,6 +53,7 @@ export function useOrders() {
               title: o.offers.title,
               image_url: o.offers.image_url,
               vendor_name: o.offers.vendors?.company_name ?? "Vendedor",
+              delivery_date: o.offers.delivery_date ?? null,
             }
           : null,
       }));

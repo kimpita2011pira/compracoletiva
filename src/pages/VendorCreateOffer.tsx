@@ -41,10 +41,26 @@ const formSchema = z.object({
   delivery_fee: z.coerce.number().min(0).optional(),
   pickup_available: z.boolean().default(true),
   estimated_delivery_time: z.string().optional(),
+  delivery_date: z.string().optional(),
   city: z.string().optional(),
 }).refine((d) => d.offer_price < d.original_price, {
   message: "Preço da oferta deve ser menor que o preço original",
   path: ["offer_price"],
+}).refine((d) => {
+  if (!d.delivery_date) return true;
+  const delivery = new Date(`${d.delivery_date}T23:59:59`);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return delivery >= today;
+}, {
+  message: "A data de entrega não pode estar no passado",
+  path: ["delivery_date"],
+}).refine((d) => {
+  if (!d.delivery_date || !d.end_date) return true;
+  const delivery = new Date(`${d.delivery_date}T23:59:59`);
+  return delivery >= new Date(d.end_date);
+}, {
+  message: "A data de entrega deve ser igual ou depois do encerramento da oferta",
+  path: ["delivery_date"],
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -120,6 +136,7 @@ export default function VendorCreateOffer() {
       delivery_fee: 0,
       pickup_available: true,
       estimated_delivery_time: "",
+      delivery_date: "",
       city: "",
     },
   });
@@ -159,6 +176,7 @@ export default function VendorCreateOffer() {
         delivery_fee: Number(existingOffer.delivery_fee ?? 0),
         pickup_available: existingOffer.pickup_available ?? true,
         estimated_delivery_time: existingOffer.estimated_delivery_time ?? "",
+        delivery_date: (existingOffer as any).delivery_date ?? "",
         city: (existingOffer as any).city ?? "",
       });
     }
@@ -180,6 +198,7 @@ export default function VendorCreateOffer() {
         delivery_fee: Number(cloneData.delivery_fee ?? 0),
         pickup_available: cloneData.pickup_available ?? true,
         estimated_delivery_time: cloneData.estimated_delivery_time ?? "",
+        delivery_date: "",
         city: cloneData.city ?? "",
       });
       // Clone main image
@@ -298,6 +317,7 @@ export default function VendorCreateOffer() {
           delivery_fee: values.delivery_fee || 0,
           pickup_available: values.pickup_available,
           estimated_delivery_time: values.estimated_delivery_time || null,
+          delivery_date: values.delivery_date || null,
           city: values.city || null,
         };
 
@@ -643,6 +663,17 @@ export default function VendorCreateOffer() {
                   <FormControl>
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="delivery_date" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Data de entrega (opcional)</FormLabel>
+                  <FormControl><Input type="date" {...field} /></FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    Dia em que o comprador recebe o produto ou pode retirar. Deixe em branco se ainda não souber.
+                  </p>
+                  <FormMessage />
                 </FormItem>
               )} />
 

@@ -98,6 +98,12 @@ const MyOrders = () => {
                       )}
                       {order.delivery_type === "DELIVERY" ? "Entrega" : "Retirada"}
                     </span>
+                    {order.offer?.delivery_date && (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <Truck className="h-3 w-3" />
+                        Entrega em {new Date(`${order.offer.delivery_date}T12:00:00`).toLocaleDateString("pt-BR")}
+                      </span>
+                    )}
                   </div>
                 </div>
 
