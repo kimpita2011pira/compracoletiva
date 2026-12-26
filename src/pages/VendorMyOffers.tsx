@@ -462,11 +462,9 @@ function OfferRow({
                     <RefreshCcw className="h-4 w-4" /> Reativar oferta
                   </DropdownMenuItem>
                 )}
-                {(offer.status === "EXPIRADA" || offer.status === "CANCELADA" || offer.status === "ENCERRADA") && (
-                  <DropdownMenuItem onClick={onDelete} className="gap-2 text-destructive focus:text-destructive">
-                    <Trash2 className="h-4 w-4" /> Excluir oferta
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem onClick={onDelete} className="gap-2 text-destructive focus:text-destructive">
+                  <Trash2 className="h-4 w-4" /> Excluir oferta
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
