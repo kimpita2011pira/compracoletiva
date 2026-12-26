@@ -437,11 +437,9 @@ function OfferRow({
                 <DropdownMenuItem onClick={onViewOrders} className="gap-2">
                   <Truck className="h-4 w-4" /> Pedidos e entregas
                 </DropdownMenuItem>
-                {offer.status === "ATIVA" && (
-                  <DropdownMenuItem onClick={onEdit} className="gap-2">
-                    <Pencil className="h-4 w-4" /> Editar oferta
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem onClick={onEdit} className="gap-2">
+                  <Pencil className="h-4 w-4" /> Editar oferta
+                </DropdownMenuItem>
                 {(offer.status === "ATIVA") && (
                   <DropdownMenuItem onClick={onPause} className="gap-2">
                     <PauseCircle className="h-4 w-4" /> Pausar oferta

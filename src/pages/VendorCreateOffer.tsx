@@ -28,7 +28,7 @@ type OfferCategory = Database["public"]["Enums"]["offer_category"];
 
 const MAX_IMAGES = 6;
 
-const formSchema = z.object({
+const makeFormSchema = (isEdit: boolean) => z.object({
   title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
   description: z.string().optional(),
   category: z.string().default("OUTROS"),
@@ -47,7 +47,7 @@ const formSchema = z.object({
   message: "Preço da oferta deve ser menor que o preço original",
   path: ["offer_price"],
 }).refine((d) => {
-  if (!d.delivery_date) return true;
+  if (!d.delivery_date || isEdit) return true;
   const delivery = new Date(`${d.delivery_date}T23:59:59`);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return delivery >= today;
@@ -63,7 +63,7 @@ const formSchema = z.object({
   path: ["delivery_date"],
 });
 
-type FormValues = z.infer<typeof formSchema>;
+type FormValues = z.infer<ReturnType<typeof makeFormSchema>>;
 
 interface ImageItem {
   id: string;
@@ -92,7 +92,7 @@ export default function VendorCreateOffer() {
   const [uploading, setUploading] = useState(false);
   const lastCreatedOfferId = useRef<string | null>(null);
 
-  const { data: existingOffer, isLoading: loadingOffer } = useQuery({
+  const { data: existingOffer, isLoading: loadingOffer, isError: offerError } = useQuery({
     queryKey: ["offer-edit", offerId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -121,8 +121,10 @@ export default function VendorCreateOffer() {
     enabled: isEdit,
   });
 
+  const hasSales = isEdit && Number((existingOffer as any)?.sold_quantity ?? 0) > 0;
+
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(makeFormSchema(isEdit)),
     defaultValues: {
       title: "",
       description: "",
@@ -303,7 +305,7 @@ export default function VendorCreateOffer() {
 
         const mainImageUrl = resolvedImages[0] || null;
 
-        const payload = {
+        const payload: any = {
           title: values.title,
           description: values.description || null,
           category: values.category as OfferCategory,
@@ -320,6 +322,18 @@ export default function VendorCreateOffer() {
           delivery_date: values.delivery_date || null,
           city: values.city || null,
         };
+
+        // Oferta com vendas: campos travados vão com o valor original,
+        // sem nenhuma diferença de arredondamento/formato.
+        if (isEdit && existingOffer && Number((existingOffer as any).sold_quantity ?? 0) > 0) {
+          payload.original_price = existingOffer.original_price;
+          payload.offer_price = existingOffer.offer_price;
+          payload.min_quantity = existingOffer.min_quantity;
+          payload.max_per_user = existingOffer.max_per_user;
+          payload.end_date = existingOffer.end_date;
+          payload.delivery_fee = existingOffer.delivery_fee;
+          payload.delivery_date = (existingOffer as any).delivery_date ?? null;
+        }
 
         let savedOfferId = offerId;
 
@@ -458,6 +472,21 @@ export default function VendorCreateOffer() {
     );
   }
 
+  if (isEdit && (offerError || (existingOffer as any)?.deleted_at)) {
+    return (
+      <AppLayout title="Editar Oferta">
+        <main className="container max-w-2xl py-6 space-y-6">
+          <Button variant="ghost" size="sm" className="gap-1" onClick={() => navigate("/vendor/my-offers")}>
+            <ArrowLeft className="h-4 w-4" /> Voltar
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Esta oferta não foi encontrada ou foi excluída, por isso não pode ser editada.
+          </p>
+        </main>
+      </AppLayout>
+    );
+  }
+
   const pageTitle = isEdit ? "Editar Oferta" : cloneData ? "Recriar Oferta" : "Nova Oferta";
   const pageDesc = isEdit
     ? "Atualize os dados da sua oferta"
@@ -476,6 +505,17 @@ export default function VendorCreateOffer() {
           <h1 className="font-display text-2xl font-bold">{pageTitle}</h1>
           <p className="text-sm text-muted-foreground mt-1">{pageDesc}</p>
         </div>
+
+        {hasSales && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+            <p className="font-semibold">Esta oferta já tem vendas</p>
+            <p className="mt-1 text-xs leading-relaxed">
+              Você pode mudar o título, a descrição, a categoria, as fotos, a cidade e as opções de
+              entrega/retirada. Preço, meta, limite por pessoa, prazo de encerramento, taxa e data de
+              entrega ficam travados para proteger quem já comprou.
+            </p>
+          </div>
+        )}
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -603,14 +643,14 @@ export default function VendorCreateOffer() {
               <FormField control={form.control} name="original_price" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Preço Original (R$) *</FormLabel>
-                  <FormControl><Input type="number" step="0.01" min="0" {...field} /></FormControl>
+                  <FormControl><Input type="number" step="0.01" min="0" disabled={hasSales} {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="offer_price" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Preço da Oferta (R$) *</FormLabel>
-                  <FormControl><Input type="number" step="0.01" min="0" {...field} /></FormControl>
+                  <FormControl><Input type="number" step="0.01" min="0" disabled={hasSales} {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -621,7 +661,7 @@ export default function VendorCreateOffer() {
               <FormField control={form.control} name="min_quantity" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Meta Mínima *</FormLabel>
-                  <FormControl><Input type="number" min="1" {...field} /></FormControl>
+                  <FormControl><Input type="number" min="1" disabled={hasSales} {...field} /></FormControl>
                   <FormDescription>Reservas para validar</FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -629,7 +669,7 @@ export default function VendorCreateOffer() {
               <FormField control={form.control} name="max_per_user" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Máx por Pessoa</FormLabel>
-                  <FormControl><Input type="number" min="1" {...field} /></FormControl>
+                  <FormControl><Input type="number" min="1" disabled={hasSales} {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -639,7 +679,7 @@ export default function VendorCreateOffer() {
             <FormField control={form.control} name="end_date" render={({ field }) => (
               <FormItem>
                 <FormLabel>Data de Encerramento *</FormLabel>
-                <FormControl><Input type="datetime-local" {...field} /></FormControl>
+                <FormControl><Input type="datetime-local" disabled={hasSales} {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -669,7 +709,7 @@ export default function VendorCreateOffer() {
               <FormField control={form.control} name="delivery_date" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Data de entrega (opcional)</FormLabel>
-                  <FormControl><Input type="date" {...field} /></FormControl>
+                  <FormControl><Input type="date" disabled={hasSales} {...field} /></FormControl>
                   <p className="text-xs text-muted-foreground">
                     Dia em que o comprador recebe o produto ou pode retirar. Deixe em branco se ainda não souber.
                   </p>
@@ -682,7 +722,7 @@ export default function VendorCreateOffer() {
                   <FormField control={form.control} name="delivery_fee" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Taxa de Entrega (R$)</FormLabel>
-                      <FormControl><Input type="number" step="0.01" min="0" {...field} /></FormControl>
+                      <FormControl><Input type="number" step="0.01" min="0" disabled={hasSales} {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
