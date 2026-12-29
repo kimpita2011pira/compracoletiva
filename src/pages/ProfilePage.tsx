@@ -490,16 +490,64 @@ const ProfilePage = () => {
                   )}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 opacity-60 pointer-events-none">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="profile-state">Estado (Fixo do cadastro)</Label>
-                  <Input id="profile-state" value={selectedState} disabled />
+                  <Label htmlFor="profile-state">Estado</Label>
+                  <Select value={selectedState} onValueChange={(v) => { setSelectedState(v); setSelectedCity(""); }}>
+                    <SelectTrigger id="profile-state">
+                      <SelectValue placeholder={loadingStates ? "Carregando..." : "Selecione"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {states.map((st) => (
+                        <SelectItem key={st.sigla} value={st.sigla}>{st.nome}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="profile-city">Cidade (Fixo do cadastro)</Label>
-                  <Input id="profile-city" value={selectedCity} disabled />
+                  <Label htmlFor="profile-city">Cidade</Label>
+                  <Popover open={cityOpen} onOpenChange={setCityOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="profile-city"
+                        type="button"
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={cityOpen}
+                        className="w-full justify-between font-normal"
+                        disabled={!selectedState}
+                      >
+                        {selectedCity || (loadingCities ? "Carregando..." : "Selecione a cidade")}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                      <Command>
+                        <CommandInput placeholder="Buscar cidade..." />
+                        <CommandList>
+                          <CommandEmpty>Nenhuma cidade encontrada.</CommandEmpty>
+                          {cities.map((c) => (
+                            <CommandItem
+                              key={c.id}
+                              value={c.nome}
+                              onSelect={() => {
+                                setSelectedCity(c.nome);
+                                setCityOpen(false);
+                              }}
+                            >
+                              <Check className={cn("mr-2 h-4 w-4", selectedCity === c.nome ? "opacity-100" : "opacity-0")} />
+                              {c.nome}
+                            </CommandItem>
+                          ))}
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                Cidade errada no cadastro? Corrija aqui e salve. Para a empresa, a cidade vale a do cadastro de vendedor.
+              </p>
 
               <div className="space-y-4 rounded-lg border border-primary/20 bg-primary/5 p-4">
                 <div className="space-y-2">

@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { MapPin, Plus, Trash2, Home } from "lucide-react";
 import { useBrazilLocations } from "@/hooks/useBrazilLocations";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatCep, lookupCep } from "@/lib/cep";
 
 export default function MyAddresses() {
   const { user } = useAuth();
@@ -29,7 +30,26 @@ export default function MyAddresses() {
   const [selectedCity, setSelectedCity] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { states, cities } = useBrazilLocations(selectedState);
+  const { states, cities, loadingCities } = useBrazilLocations(selectedState);
+  const [loadingCep, setLoadingCep] = useState(false);
+
+  const handleCepChange = async (value: string) => {
+    const formatted = formatCep(value);
+    setZipCode(formatted);
+    if (formatted.replace(/\D/g, "").length !== 8) return;
+    setLoadingCep(true);
+    const result = await lookupCep(formatted);
+    setLoadingCep(false);
+    if (result) {
+      setSelectedState(result.state);
+      setSelectedCity(result.city);
+      if (result.street) setStreet(result.street);
+      if (result.neighborhood) setNeighborhood(result.neighborhood);
+      toast({ title: "Endereço preenchido pelo CEP", description: `${result.city} - ${result.state}. Confira e corrija se precisar.` });
+    } else {
+      toast({ title: "CEP não encontrado", description: "Selecione o estado e a cidade manualmente.", variant: "destructive" });
+    }
+  };
 
   const loadAddresses = async () => {
     if (!user) return;
@@ -131,15 +151,33 @@ export default function MyAddresses() {
                 <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-2">
                     <Label htmlFor="addr-zip">CEP</Label>
-                    <Input id="addr-zip" value={zipCode} onChange={(e) => setZipCode(e.target.value)} required maxLength={9} placeholder="00000-000" />
+                    <Input id="addr-zip" value={zipCode} onChange={(e) => handleCepChange(e.target.value)} required maxLength={9} placeholder="00000-000" inputMode="numeric" />
+                    {loadingCep && <p className="text-[11px] text-muted-foreground">Buscando pelo CEP...</p>}
                   </div>
-                  <div className="space-y-2 opacity-60">
+                  <div className="space-y-2">
                     <Label>Estado</Label>
-                    <Input value={selectedState} disabled />
+                    <Select value={selectedState} onValueChange={(v) => { setSelectedState(v); setSelectedCity(""); }}>
+                      <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>
+                        {states.map((st) => (
+                          <SelectItem key={st.sigla} value={st.sigla}>{st.sigla}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <div className="space-y-2 opacity-60">
+                  <div className="space-y-2">
                     <Label>Cidade</Label>
-                    <Input value={selectedCity} disabled />
+                    <Select value={selectedCity} onValueChange={setSelectedCity} disabled={!selectedState || loadingCities}>
+                      <SelectTrigger><SelectValue placeholder={loadingCities ? "Carregando..." : "Selecione"} /></SelectTrigger>
+                      <SelectContent>
+                        {selectedCity && !cities.some((c) => c.nome === selectedCity) && (
+                          <SelectItem value={selectedCity}>{selectedCity}</SelectItem>
+                        )}
+                        {cities.map((c) => (
+                          <SelectItem key={c.id} value={c.nome}>{c.nome}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3">

@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, Store } from "lucide-react";
 import { z } from "zod";
+import { formatCep, lookupCep } from "@/lib/cep";
 
 // Valid Brazilian DDDs
 const VALID_DDDS = new Set([
@@ -58,6 +59,8 @@ const VendorOnboarding = () => {
   const [selectedState, setSelectedState] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
   const [description, setDescription] = useState("");
+  const [cep, setCep] = useState("");
+  const [loadingCep, setLoadingCep] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { registerVendor } = useVendor();
   const { toast } = useToast();
@@ -69,13 +72,31 @@ const VendorOnboarding = () => {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("whatsapp")
+      .select("whatsapp, state, city")
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data }) => {
         if (data?.whatsapp) setWhatsapp(formatPhone(data.whatsapp));
+        if (data?.state) setSelectedState(data.state);
+        if (data?.city) setSelectedCity(data.city);
       });
   }, [user]);
+
+  const handleCepChange = async (value: string) => {
+    const formatted = formatCep(value);
+    setCep(formatted);
+    if (formatted.replace(/\D/g, "").length !== 8) return;
+    setLoadingCep(true);
+    const result = await lookupCep(formatted);
+    setLoadingCep(false);
+    if (result) {
+      setSelectedState(result.state);
+      setSelectedCity(result.city);
+      toast({ title: "Cidade preenchida pelo CEP", description: `${result.city} - ${result.state}. Se estiver errado, corrija nos campos abaixo.` });
+    } else {
+      toast({ title: "CEP não encontrado", description: "Selecione o estado e a cidade manualmente abaixo.", variant: "destructive" });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,6 +213,21 @@ const VendorOnboarding = () => {
               {errors.whatsapp && <p className="text-sm text-destructive">{errors.whatsapp}</p>}
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="cep">CEP da empresa</Label>
+              <Input
+                id="cep"
+                value={cep}
+                onChange={(e) => handleCepChange(e.target.value)}
+                placeholder="00000-000"
+                maxLength={9}
+                inputMode="numeric"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {loadingCep ? "Buscando cidade pelo CEP..." : "Digite o CEP que a cidade e o estado são preenchidos. Você pode corrigir abaixo se precisar."}
+              </p>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="state">Estado *</Label>
@@ -228,9 +264,14 @@ const VendorOnboarding = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {cities && cities.length > 0 ? (
-                      cities.map((c) => (
-                        <SelectItem key={c.id} value={c.nome}>{c.nome}</SelectItem>
-                      ))
+                      <>
+                        {selectedCity && !cities.some((c) => c.nome === selectedCity) && (
+                          <SelectItem value={selectedCity}>{selectedCity}</SelectItem>
+                        )}
+                        {cities.map((c) => (
+                          <SelectItem key={c.id} value={c.nome}>{c.nome}</SelectItem>
+                        ))}
+                      </>
                     ) : (
                       <div className="p-2 text-sm text-muted-foreground text-center">
                         {loadingCities ? "Carregando cidades..." : "Selecione um estado primeiro"}
