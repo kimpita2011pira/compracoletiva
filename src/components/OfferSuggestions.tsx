@@ -77,7 +77,23 @@ export function OfferSuggestions() {
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
     const path = `${user.id}/suggestions/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from("offer-images").upload(path, file, { contentType: file.type });
-    if (error) throw new Error("Não foi possível enviar a foto. Confira o formato (JPG, PNG, WEBP ou GIF, até 5 MB) e tente de novo.");
+    if (error) {
+      console.error("Erro ao enviar foto da sugestão:", error);
+      const msg = (error.message || "").toLowerCase();
+      if (msg.includes("row-level security") || msg.includes("violates") || msg.includes("unauthorized") || msg.includes("permission")) {
+        throw new Error("O envio da foto ainda não foi liberado para a sua conta. Avise o administrador do Compra Coletiva para liberar e tente de novo depois.");
+      }
+      if (msg.includes("mime") || msg.includes("invalid") && msg.includes("type")) {
+        throw new Error("Formato de foto não aceito. Use JPG, PNG, WEBP ou GIF.");
+      }
+      if (msg.includes("exceeded") || msg.includes("too large") || msg.includes("payload")) {
+        throw new Error("A foto é maior que o limite de 5 MB. Escolha uma foto menor.");
+      }
+      if (msg.includes("bucket") && msg.includes("not found")) {
+        throw new Error("O armazenamento de fotos está indisponível no momento. Avise o administrador e tente mais tarde.");
+      }
+      throw new Error("Não foi possível enviar a foto agora. Confira sua internet e tente de novo. Se continuar, avise o administrador.");
+    }
     return supabase.storage.from("offer-images").getPublicUrl(path).data.publicUrl;
   };
 
