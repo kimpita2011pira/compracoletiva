@@ -413,6 +413,10 @@ export default function VendorCreateOffer() {
     const newItems: ImageItem[] = [];
 
     for (const file of toAdd) {
+      if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+        toast({ title: "Formato não aceito", description: `${file.name}: use JPG, PNG, WEBP ou GIF. Foto HEIC de iPhone precisa ser convertida ou tirada de novo em JPG.`, variant: "destructive" });
+        continue;
+      }
       if (file.size > 5 * 1024 * 1024) {
         toast({ title: "Arquivo muito grande", description: `${file.name} excede 5MB`, variant: "destructive" });
         continue;
@@ -442,11 +446,6 @@ export default function VendorCreateOffer() {
     });
   };
 
-  useEffect(() => {
-    if (!vendorLoading && vendor && vendor.status !== "APROVADO") {
-      navigate("/vendor", { replace: true });
-    }
-  }, [vendor, vendorLoading, navigate]);
 
   if (vendorLoading) {
     return (
@@ -459,7 +458,34 @@ export default function VendorCreateOffer() {
   }
 
   if (!vendor || vendor.status !== "APROVADO") {
-    return null;
+    return (
+      <AppLayout title="Nova Oferta">
+        <main className="container max-w-2xl py-6 space-y-4">
+          <Button variant="ghost" size="sm" className="gap-1" onClick={() => navigate("/vendor")}>
+            <ArrowLeft className="h-4 w-4" /> Voltar
+          </Button>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+            <p className="font-semibold">
+              {!vendor
+                ? "Cadastre sua empresa para anunciar"
+                : vendor.status === "PENDENTE"
+                  ? "Seu cadastro de vendedor está aguardando aprovação"
+                  : "Seu cadastro de vendedor não foi aprovado"}
+            </p>
+            <p className="mt-2 leading-relaxed">
+              {!vendor
+                ? "Para criar um anúncio com fotos, primeiro cadastre sua empresa. Depois da aprovação do administrador, a opção de criar oferta com imagens aparece aqui."
+                : vendor.status === "PENDENTE"
+                  ? "Assim que o administrador aprovar sua empresa, você poderá criar o anúncio aqui e adicionar as fotos do produto. Enquanto isso, você já pode deixar a foto pronta em Sugestões, editando sua sugestão."
+                  : "Edite os dados da empresa e reenvie para uma nova análise. Depois da aprovação, você poderá criar o anúncio com fotos."}
+            </p>
+            <Button className="mt-4" size="sm" onClick={() => navigate(!vendor ? "/vendor/onboarding" : "/vendor")}>
+              {!vendor ? "Cadastrar empresa" : "Ir para a Área do Vendedor"}
+            </Button>
+          </div>
+        </main>
+      </AppLayout>
+    );
   }
 
   if (isEdit && loadingOffer) {
@@ -571,7 +597,7 @@ export default function VendorCreateOffer() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 multiple
                 className="hidden"
                 onChange={handleFilesChange}
@@ -623,7 +649,7 @@ export default function VendorCreateOffer() {
                   <span className="text-sm font-medium">
                     {images.length === 0 ? "Clique para enviar imagens" : "Adicionar mais imagens"}
                   </span>
-                  <span className="text-xs">PNG, JPG ou WEBP (máx. 5MB cada) — até {MAX_IMAGES} imagens</span>
+                  <span className="text-xs">JPG, PNG, WEBP ou GIF (máx. 5MB cada) — até {MAX_IMAGES} imagens</span>
                 </button>
               )}
             </div>

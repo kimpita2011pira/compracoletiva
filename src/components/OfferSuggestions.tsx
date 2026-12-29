@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
-import { ThumbsUp, Loader2, Plus, Lightbulb, Pencil, Trash2, X, Check, Sparkles } from "lucide-react";
+import { ThumbsUp, Loader2, Plus, Lightbulb, Pencil, Trash2, X, Check, Sparkles, ImageIcon } from "lucide-react";
 
 interface Suggestion {
   id: string;
@@ -29,6 +29,7 @@ interface Suggestion {
   category: string | null;
   city: string | null;
   votes_count: number;
+  image_url?: string | null;
   created_at: string;
 }
 
@@ -46,6 +47,39 @@ export function OfferSuggestions() {
   const [editDescription, setEditDescription] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [editImageFile, setEditImageFile] = useState<File | null>(null);
+  const [editImagePreview, setEditImagePreview] = useState<string | null>(null);
+  const [editImageRemoved, setEditImageRemoved] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Foto da sugestão/anúncio: JPG, PNG, WEBP ou GIF, até 5 MB.
+  // HEIC (foto de iPhone) não é aceito pelo armazenamento.
+  const pickImage = (file: File | undefined, setFile: (f: File | null) => void, setPreview: (v: string | null) => void) => {
+    if (!file) return;
+    const okTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!okTypes.includes(file.type)) {
+      toast({ title: "Formato não aceito", description: "Use foto JPG, PNG, WEBP ou GIF. Foto HEIC de iPhone precisa ser convertida ou tirada de novo em JPG.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Arquivo muito grande", description: "A foto pode ter no máximo 5 MB.", variant: "destructive" });
+      return;
+    }
+    setFile(file);
+    setPreview(URL.createObjectURL(file));
+  };
+
+  const uploadSuggestionImage = async (file: File): Promise<string> => {
+    if (!user) throw new Error("Faça login");
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
+    const path = `${user.id}/suggestions/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from("offer-images").upload(path, file, { contentType: file.type });
+    if (error) throw new Error("Não foi possível enviar a foto. Confira o formato (JPG, PNG, WEBP ou GIF, até 5 MB) e tente de novo.");
+    return supabase.storage.from("offer-images").getPublicUrl(path).data.publicUrl;
+  };
 
   const profileQuery = useQuery({
     queryKey: ["profile-city", user?.id],
@@ -113,18 +147,20 @@ export function OfferSuggestions() {
     mutationFn: async () => {
       if (!user) throw new Error("Faça login");
       if (!userCity) throw new Error("Defina sua cidade no perfil para sugerir ofertas.");
+      const imageUrl = imageFile ? await uploadSuggestionImage(imageFile) : null;
       const { error } = await supabase.from("offer_suggestions").insert({
         user_id: user.id,
         title: title.trim(),
         description: description.trim() || null,
         category: category.trim() || null,
         city: userCity,
-      });
+        image_url: imageUrl,
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: "Sugestão enviada!", description: "Obrigado pela contribuição." });
-      setTitle(""); setDescription(""); setCategory("");
+      setTitle(""); setDescription(""); setCategory(""); setImageFile(null); setImagePreview(null);
       setShowForm(false);
       qc.invalidateQueries({ queryKey: ["offer-suggestions"] });
       qc.invalidateQueries({ queryKey: ["my-offer-suggestions"] });
@@ -134,19 +170,19 @@ export function OfferSuggestions() {
 
   const updateMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("offer_suggestions")
-        .update({
-          title: editTitle.trim(),
-          description: editDescription.trim() || null,
-          category: editCategory.trim() || null,
-        })
-        .eq("id", id);
+      const patch: any = {
+        title: editTitle.trim(),
+        description: editDescription.trim() || null,
+        category: editCategory.trim() || null,
+      };
+      if (editImageFile) patch.image_url = await uploadSuggestionImage(editImageFile);
+      else if (editImageRemoved) patch.image_url = null;
+      const { error } = await supabase.from("offer_suggestions").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: "Sugestão atualizada!" });
-      setEditingId(null);
+      setEditingId(null); setEditImageFile(null); setEditImagePreview(null); setEditImageRemoved(false);
       qc.invalidateQueries({ queryKey: ["offer-suggestions"] });
       qc.invalidateQueries({ queryKey: ["my-offer-suggestions"] });
     },
@@ -218,6 +254,9 @@ export function OfferSuggestions() {
     setEditTitle(s.title);
     setEditDescription(s.description ?? "");
     setEditCategory(s.category ?? "");
+    setEditImageFile(null);
+    setEditImagePreview(s.image_url ?? null);
+    setEditImageRemoved(false);
   };
 
   const suggestions = suggestionsQuery.data ?? [];
@@ -266,6 +305,24 @@ export function OfferSuggestions() {
             maxLength={40}
             placeholder="Categoria (opcional)"
           />
+          <div className="space-y-2">
+            <input ref={editFileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => { pickImage(e.target.files?.[0], setEditImageFile, setEditImagePreview); setEditImageRemoved(false); e.target.value = ""; }} />
+            {editImagePreview ? (
+              <div className="relative overflow-hidden rounded-lg border">
+                <img src={editImagePreview} alt="Foto do anúncio" className="h-40 w-full object-cover" />
+                <div className="absolute bottom-2 right-2 flex gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => editFileInputRef.current?.click()}>Trocar foto</Button>
+                  <Button size="sm" variant="destructive" onClick={() => { setEditImageFile(null); setEditImagePreview(null); setEditImageRemoved(true); }}>Remover</Button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => editFileInputRef.current?.click()} className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary">
+                <ImageIcon className="h-7 w-7" />
+                <span className="text-sm font-medium">Adicionar foto do anúncio</span>
+                <span className="text-xs">JPG, PNG, WEBP ou GIF (máx. 5 MB)</span>
+              </button>
+            )}
+          </div>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -300,6 +357,9 @@ export function OfferSuggestions() {
           <ThumbsUp className="h-4 w-4" />
           <span className="text-xs font-bold">{s.votes_count}</span>
         </Button>
+        {s.image_url && (
+          <img src={s.image_url} alt={s.title} className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+        )}
         <div className="min-w-0 flex-1">
           <h4 className="font-semibold">{s.title}</h4>
           {s.description && (
@@ -356,7 +416,7 @@ export function OfferSuggestions() {
               navigate("/vendor/create-offer", {
                 state: {
                   sourceSuggestionId: s.id,
-                  cloneFrom: { title: s.title, description: s.description, city: s.city },
+                  cloneFrom: { title: s.title, description: s.description, city: s.city, image_url: s.image_url ?? null },
                 },
               })
             }
@@ -407,6 +467,24 @@ export function OfferSuggestions() {
             onChange={(e) => setCategory(e.target.value)}
             maxLength={40}
           />
+          <div className="space-y-2">
+            <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => { pickImage(e.target.files?.[0], setImageFile, setImagePreview); e.target.value = ""; }} />
+            {imagePreview ? (
+              <div className="relative overflow-hidden rounded-lg border">
+                <img src={imagePreview} alt="Foto do anúncio" className="h-40 w-full object-cover" />
+                <div className="absolute bottom-2 right-2 flex gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => fileInputRef.current?.click()}>Trocar foto</Button>
+                  <Button size="sm" variant="destructive" onClick={() => { setImageFile(null); setImagePreview(null); }}>Remover</Button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary">
+                <ImageIcon className="h-7 w-7" />
+                <span className="text-sm font-medium">Adicionar foto do anúncio</span>
+                <span className="text-xs">JPG, PNG, WEBP ou GIF (máx. 5 MB)</span>
+              </button>
+            )}
+          </div>
           <p className="text-xs text-muted-foreground">
             Cidade: <span className="font-semibold">{userCity}</span>
           </p>
