@@ -79,6 +79,23 @@ export function OfferSuggestions() {
     },
   });
 
+  // Minhas sugestões em qualquer cidade: se a cidade do perfil for
+  // corrigida, a sugestão antiga não pode sumir sem caminho de volta.
+  const mySuggestionsQuery = useQuery({
+    queryKey: ["my-offer-suggestions", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("offer_suggestions")
+        .select("*")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data ?? []) as Suggestion[];
+    },
+  });
+
   const myVotesQuery = useQuery({
     queryKey: ["my-suggestion-votes", user?.id],
     enabled: !!user,
@@ -110,6 +127,7 @@ export function OfferSuggestions() {
       setTitle(""); setDescription(""); setCategory("");
       setShowForm(false);
       qc.invalidateQueries({ queryKey: ["offer-suggestions"] });
+      qc.invalidateQueries({ queryKey: ["my-offer-suggestions"] });
     },
     onError: (e: Error) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
   });
@@ -130,6 +148,27 @@ export function OfferSuggestions() {
       toast({ title: "Sugestão atualizada!" });
       setEditingId(null);
       qc.invalidateQueries({ queryKey: ["offer-suggestions"] });
+      qc.invalidateQueries({ queryKey: ["my-offer-suggestions"] });
+    },
+    onError: (e: Error) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
+  });
+
+  // Move a própria sugestão para a cidade atual do perfil
+  // (corrige sugestão criada quando o perfil estava em outra cidade).
+  const moveCityMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!userCity) throw new Error("Defina sua cidade no perfil primeiro.");
+      const { error } = await supabase
+        .from("offer_suggestions")
+        .update({ city: userCity })
+        .eq("id", id)
+        .eq("user_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Sugestão movida!", description: `Agora ela aparece em ${userCity}.` });
+      qc.invalidateQueries({ queryKey: ["offer-suggestions"] });
+      qc.invalidateQueries({ queryKey: ["my-offer-suggestions"] });
     },
     onError: (e: Error) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
   });
@@ -143,6 +182,7 @@ export function OfferSuggestions() {
       toast({ title: "Sugestão cancelada." });
       setConfirmDeleteId(null);
       qc.invalidateQueries({ queryKey: ["offer-suggestions"] });
+      qc.invalidateQueries({ queryKey: ["my-offer-suggestions"] });
     },
     onError: (e: Error) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
   });
@@ -167,6 +207,7 @@ export function OfferSuggestions() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["offer-suggestions"] });
+      qc.invalidateQueries({ queryKey: ["my-offer-suggestions"] });
       qc.invalidateQueries({ queryKey: ["my-suggestion-votes"] });
     },
     onError: (e: Error) => toast({ title: "Erro", description: e.message, variant: "destructive" }),
@@ -180,7 +221,7 @@ export function OfferSuggestions() {
   };
 
   const suggestions = suggestionsQuery.data ?? [];
-  const mySuggestions = suggestions.filter((s) => s.user_id === user?.id);
+  const mySuggestions = mySuggestionsQuery.data ?? [];
 
   if (profileQuery.isLoading) {
     return (
@@ -197,6 +238,9 @@ export function OfferSuggestions() {
         <p className="text-sm text-muted-foreground">
           Defina sua cidade no seu perfil para ver e enviar sugestões da sua região.
         </p>
+        <Button size="sm" onClick={() => navigate("/profile")}>
+          Definir cidade no perfil
+        </Button>
       </Card>
     );
   }
@@ -276,6 +320,17 @@ export function OfferSuggestions() {
               {s.votes_count} {s.votes_count === 1 ? "pessoa curtiu" : "pessoas curtiram"}
             </span>
           </div>
+          {isMine && s.city && userCity && s.city !== userCity && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              onClick={() => moveCityMutation.mutate(s.id)}
+              disabled={moveCityMutation.isPending}
+            >
+              Mover para {userCity}
+            </Button>
+          )}
         </div>
         {isMine && (
           <div className="flex flex-col gap-1">
@@ -317,7 +372,14 @@ export function OfferSuggestions() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          Sugestões em <span className="font-semibold text-foreground">📍 {userCity}</span>
+          Sugestões em <span className="font-semibold text-foreground">📍 {userCity}</span>{" "}
+          <button
+            type="button"
+            className="font-semibold text-primary hover:underline"
+            onClick={() => navigate("/profile")}
+          >
+            Alterar cidade
+          </button>
         </p>
         <Button size="sm" onClick={() => setShowForm((v) => !v)}>
           <Plus className="mr-1 h-4 w-4" /> Nova
