@@ -396,7 +396,7 @@ export default function AdminDashboard() {
               </TabsList>
 
               <TabsContent value="pendente">
-                {pending.length === 0 ? <EmptyState message="Nenhum vendedor pendente de aprovação" /> : (
+                {pending.length === 0 ? <EmptyState message="Nenhum vendedor pendente de aprovação. A solicitação só aparece aqui depois que a pessoa conclui o cadastro da empresa em Quero vender / Área do Vendedor." /> : (
                   <div className="space-y-4">{pending.map((v) => <VendorCard key={v.id} vendor={v} onApprove={() => handleStatusChange(v.id, "APROVADO")} onReject={() => handleStatusChange(v.id, "REJEITADO")} isPending />)}</div>
                 )}
               </TabsContent>

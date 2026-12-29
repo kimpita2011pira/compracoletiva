@@ -11,6 +11,7 @@ interface AuthState {
 
 interface AuthContextValue extends AuthState {
   signOut: () => Promise<void>;
+  refreshRoles: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -106,8 +107,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const refreshRoles = async () => {
+    if (!state.user) return;
+    const roles = await fetchRoles(state.user.id);
+    setState(prev => ({ ...prev, roles }));
+  };
+
   return (
-    <AuthContext.Provider value={{ ...state, signOut }}>
+    <AuthContext.Provider value={{ ...state, signOut, refreshRoles }}>
       {children}
     </AuthContext.Provider>
   );

@@ -90,7 +90,7 @@ function AuthHeader({
   title?: string;
   headerRight?: React.ReactNode;
 }) {
-  const { user, roles, signOut } = useAuth();
+  const { user, roles, signOut, refreshRoles } = useAuth();
   const navigate = useNavigate();
   const { data: settings } = usePlatformSettings();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -157,9 +157,23 @@ function AuthHeader({
               <DropdownMenuItem onClick={() => navigate("/orders")} className="cursor-pointer">
                 <Package className="mr-2 h-4 w-4" /> Meus Pedidos
               </DropdownMenuItem>
-              {isVendedor && (
+              {isVendedor ? (
                 <DropdownMenuItem onClick={() => navigate("/vendor")} className="cursor-pointer">
                   <Store className="mr-2 h-4 w-4" /> Área do Vendedor
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  onClick={async () => {
+                    if (!user) return;
+                    // Quem se cadastrou como cliente também pode vender:
+                    // ganha o papel de vendedor e vai cadastrar a empresa.
+                    await supabase.from("user_roles").insert({ user_id: user.id, role: "VENDEDOR" });
+                    await refreshRoles();
+                    navigate("/vendor/onboarding");
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Store className="mr-2 h-4 w-4" /> Quero vender
                 </DropdownMenuItem>
               )}
               {isAdmin && (
