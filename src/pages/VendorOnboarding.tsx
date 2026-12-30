@@ -131,7 +131,10 @@ const VendorOnboarding = () => {
       toast({ title: "Empresa cadastrada!", description: "Aguarde a aprovação do administrador." });
       navigate("/vendor");
     } catch (err: any) {
-      toast({ title: "Erro no cadastro", description: err.message, variant: "destructive" });
+      const msg = /permission denied/i.test(err?.message ?? "")
+        ? "O cadastro ainda não foi liberado para a sua conta. Avise o administrador e tente de novo em alguns minutos."
+        : (err?.message ?? "Não foi possível cadastrar a empresa. Confira os dados e tente de novo.");
+      toast({ title: "Erro no cadastro", description: msg, variant: "destructive" });
     }
   };
 

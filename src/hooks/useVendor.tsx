@@ -42,7 +42,7 @@ export function useVendor() {
         city: input.city?.trim() || null,
         description: input.description.trim() || null,
       };
-      const { data, error } = await supabase.from("vendors").insert(payload).select().single();
+      const { data, error } = await supabase.from("vendors").insert(payload).select("id, user_id, company_name, description, status, created_at, updated_at, city").single();
       if (error) throw error;
       return data;
     },
