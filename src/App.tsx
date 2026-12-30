@@ -48,7 +48,7 @@ function AnimatedRoutes() {
         <Route path="/vendor/edit-offer/:id" element={<ProtectedRoute requiredRole="VENDEDOR"><VendorCreateOffer /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute requiredAnyRole={["ADMIN", "FRANQUEADO"]}><AdminRouter /></ProtectedRoute>} />
         <Route path="/offers" element={<OffersMarketplace />} />
-        <Route path="/offers/:id" element={<OfferDetailPage />} />
+        <Route path="/offers/:id" element={<ProtectedRoute><OfferDetailPage /></ProtectedRoute>} />
         <Route path="/favorites" element={<ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
         <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
         <Route path="/orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />

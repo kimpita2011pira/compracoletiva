@@ -5,6 +5,8 @@ import { useClosedOffers } from "@/hooks/useClosedOffers";
 import type { OfferWithVendor } from "@/hooks/useOffers";
 import type { ClosedOfferWithInterest } from "@/hooks/useClosedOffers";
 import ReserveOfferModal from "@/components/ReserveOfferModal";
+import { useAuth } from "@/hooks/useAuth";
+import { authPath } from "@/lib/authRedirect";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { AppLayout } from "@/components/AppLayout";
 import { SEOHead } from "@/components/SEOHead";
@@ -60,6 +62,7 @@ const CATEGORY_MAP: Record<string, { label: string; icon: React.ElementType }> =
 export { CATEGORY_MAP };
 
 export default function OffersMarketplace() {
+  const { user } = useAuth();
   const { data: offers, isLoading } = useOffers();
   const { data: closedOffers, isLoading: isLoadingClosed } = useClosedOffers();
   const [activeTab, setActiveTab] = useState<"active" | "closed">("active");
@@ -234,6 +237,11 @@ export default function OffersMarketplace() {
           <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
             Quanto mais gente compra, maior o desconto! Reserve agora e economize.
           </p>
+          {!user && (
+            <p className="mx-auto mt-3 max-w-lg rounded-xl border border-primary/30 bg-primary/5 px-4 py-2 text-sm font-medium text-foreground">
+              Você está vendo a vitrine. Cadastre-se grátis para abrir uma oferta e reservar.
+            </p>
+          )}
         </div>
 
         {/* Tabs */}
@@ -582,6 +590,9 @@ export default function OffersMarketplace() {
 
 function OfferCard({ offer, onReserve }: { offer: OfferWithVendor; onReserve: (offer: OfferWithVendor) => void }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const openOffer = () =>
+    navigate(user ? `/offers/${offer.id}` : authPath(`/offers/${offer.id}`));
   const discount = Math.round(
     ((offer.original_price - offer.offer_price) / offer.original_price) * 100
   );
@@ -607,7 +618,7 @@ function OfferCard({ offer, onReserve }: { offer: OfferWithVendor; onReserve: (o
   };
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:shadow-lg hover:-translate-y-1 cursor-pointer" onClick={() => navigate(`/offers/${offer.id}`)}>
+    <div className="group relative overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:shadow-lg hover:-translate-y-1 cursor-pointer" onClick={openOffer}>
       {/* Image area */}
       <div className="relative h-44 bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10">
         {offer.image_url ? (
@@ -729,8 +740,8 @@ function OfferCard({ offer, onReserve }: { offer: OfferWithVendor; onReserve: (o
           </div>
         </div>
 
-        <Button className="w-full gap-2 font-bold" size="lg" onClick={(e) => { e.stopPropagation(); onReserve(offer); }}>
-          <ShoppingBag className="h-4 w-4" /> Reservar Agora
+        <Button className="w-full gap-2 font-bold" size="lg" onClick={(e) => { e.stopPropagation(); if (user) onReserve(offer); else openOffer(); }}>
+          <ShoppingBag className="h-4 w-4" /> {user ? "Reservar Agora" : "Cadastre-se para ver a oferta"}
         </Button>
       </div>
     </div>
@@ -746,6 +757,7 @@ const closedStatusLabels: Record<string, { label: string; variant: "default" | "
 
 function ClosedOfferCard({ offer }: { offer: ClosedOfferWithInterest }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const discount = Math.round(
     ((offer.original_price - offer.offer_price) / offer.original_price) * 100
   );
@@ -754,7 +766,7 @@ function ClosedOfferCard({ offer }: { offer: ClosedOfferWithInterest }) {
   return (
     <div
       className="group relative overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:shadow-lg hover:-translate-y-1 cursor-pointer opacity-90 hover:opacity-100"
-      onClick={() => navigate(`/offers/${offer.id}`)}
+      onClick={() => navigate(user ? `/offers/${offer.id}` : authPath(`/offers/${offer.id}`))}
     >
       {/* Image */}
       <div className="relative h-44 bg-gradient-to-br from-muted/30 to-muted/10">

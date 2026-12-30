@@ -1,5 +1,5 @@
-// Visitante pode ver a oferta; ao tentar interagir, vai para o
-// cadastro/login e depois volta para a mesma página (returnTo).
+// Visitante vê só a vitrine. Ao tocar numa oferta ou interagir,
+// vai para o cadastro/login e depois volta para aquela oferta (returnTo).
 export function safeReturnTo(value: string | null | undefined): string | null {
   if (!value) return null;
   // Só caminho interno: começa com "/" e não é "//site-externo".
