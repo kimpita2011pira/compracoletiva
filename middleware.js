@@ -80,6 +80,19 @@ export default async function middleware(request) {
     }
   }
 
+  // As fotos das ofertas ficam em WebP, formato que o WhatsApp nao aceita
+  // bem na previa do link (ele ignora a foto e mostra a imagem do app).
+  // Para o robo, a foto vai convertida para JPG 1200x630, tamanho e formato
+  // que WhatsApp/Facebook aceitam. A foto original no site nao muda.
+  let imageMeta = "";
+  if (image !== fallbackImage) {
+    image = `https://images.weserv.nl/?url=${encodeURIComponent(image)}&w=1200&h=630&fit=cover&output=jpg&q=82`;
+    imageMeta =
+      '<meta property="og:image:type" content="image/jpeg">\n' +
+      '<meta property="og:image:width" content="1200">\n' +
+      '<meta property="og:image:height" content="630">\n';
+  }
+
   // og:url igual ao link compartilhado (com o parametro novo), senao o
   // WhatsApp volta para o endereco antigo e reaproveita a previa em cache.
   const version = url.searchParams.get("v");
@@ -95,7 +108,7 @@ export default async function middleware(request) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${esc(image)}">
-<meta property="og:image:alt" content="${esc(title)}">
+${imageMeta}<meta property="og:image:alt" content="${esc(title)}">
 <meta property="og:url" content="${esc(pageUrl)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
