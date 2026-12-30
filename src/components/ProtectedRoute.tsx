@@ -1,6 +1,7 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { forwardRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { authPath } from "@/lib/authRedirect";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -11,6 +12,7 @@ interface ProtectedRouteProps {
 export const ProtectedRoute = forwardRef<HTMLDivElement, ProtectedRouteProps>(
   ({ children, requiredRole, requiredAnyRole }: ProtectedRouteProps, ref) => {
     const { user, loading, roles } = useAuth();
+    const location = useLocation();
 
     if (loading) {
       return (
@@ -20,7 +22,10 @@ export const ProtectedRoute = forwardRef<HTMLDivElement, ProtectedRouteProps>(
       );
     }
 
-    if (!user) return <Navigate to="/auth" replace />;
+    // Sem cadastro: vai para entrar/cadastrar e volta para esta página.
+    if (!user) {
+      return <Navigate to={authPath(location.pathname + location.search)} replace />;
+    }
     if (requiredRole && !roles.includes(requiredRole)) return <Navigate to="/" replace />;
     if (requiredAnyRole && !requiredAnyRole.some((r) => roles.includes(r))) return <Navigate to="/" replace />;
 

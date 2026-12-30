@@ -1,4 +1,7 @@
 import { Heart } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { authPath } from "@/lib/authRedirect";
 import { Button } from "@/components/ui/button";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import { cn } from "@/lib/utils";
@@ -12,6 +15,9 @@ interface FavoriteButtonProps {
 export function FavoriteButton({ offerId, size = "sm", className }: FavoriteButtonProps) {
   const { favoriteIds } = useFavorites();
   const toggle = useToggleFavorite();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const isFavorited = favoriteIds.includes(offerId);
 
   const iconSize = size === "sm" ? "h-4 w-4" : "h-5 w-5";
@@ -29,6 +35,10 @@ export function FavoriteButton({ offerId, size = "sm", className }: FavoriteButt
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
+        if (!user) {
+          navigate(authPath(location.pathname + location.search));
+          return;
+        }
         toggle.mutate({ offerId, isFavorited });
       }}
     >

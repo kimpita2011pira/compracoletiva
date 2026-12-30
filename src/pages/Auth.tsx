@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import { useBrazilLocations } from "@/hooks/useBrazilLocations";
 import { PromoBanner } from "@/components/PromoBanner";
 import { SEOHead } from "@/components/SEOHead";
 import { usePlatformSettings } from "@/hooks/usePlatformSettings";
+import { safeReturnTo } from "@/lib/authRedirect";
 
 type AuthMode = "login" | "register";
 type RoleChoice = "CLIENTE" | "VENDEDOR" | null;
@@ -39,15 +40,18 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Quem veio de uma oferta compartilhada volta para ela depois de entrar.
+  const returnTo = safeReturnTo(searchParams.get("returnTo"));
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
 
   // Retorno do login social (Google/Apple): quando a sessão chega, sai da tela de login
   useEffect(() => {
     if (!authLoading && user) {
-      navigate("/", { replace: true });
+      navigate(returnTo ?? "/", { replace: true });
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, returnTo]);
 
   // Erro devolvido no retorno do login social (vem no hash da URL)
   useEffect(() => {
@@ -88,7 +92,7 @@ const Auth = () => {
         : error.message;
       toast({ title: "Erro ao entrar", description: message, variant: "destructive" });
     } else {
-      navigate("/");
+      navigate(returnTo ?? "/");
     }
   };
 
@@ -118,7 +122,7 @@ const Auth = () => {
       email,
       password,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: `${window.location.origin}${returnTo ?? ""}`,
         data: { name, phone, whatsapp, state: selectedState, city: selectedCity, role: roleChoice },
       },
     });
@@ -202,7 +206,9 @@ const Auth = () => {
             <span className="font-semibold text-primary">Dica de Acesso</span>
           </div>
           <p className="leading-relaxed">
-            Cadastre-se para aproveitar as ofertas! Para navegar sem travamentos, <span className="font-medium text-foreground">instale o app via navegador</span>.
+            {returnTo
+              ? "Entre ou cadastre-se grátis para continuar. Depois você volta direto para a oferta que estava vendo."
+              : <>Cadastre-se para aproveitar as ofertas! Para navegar sem travamentos, <span className="font-medium text-foreground">instale o app via navegador</span>.</>}
           </p>
           <Link to="/how-to-use" className="mt-2 inline-block text-xs font-medium text-primary hover:underline">
             Ver tutorial de instalação →
@@ -481,7 +487,7 @@ const Auth = () => {
                           setLoading(true);
                           const { error } = await supabase.auth.signInWithOAuth({
                             provider: "google",
-                            options: { redirectTo: `${window.location.origin}/auth` },
+                            options: { redirectTo: `${window.location.origin}/auth${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}` },
                           });
                           setLoading(false);
                           if (error) {
@@ -511,7 +517,7 @@ const Auth = () => {
                           setLoading(true);
                           const { error } = await supabase.auth.signInWithOAuth({
                             provider: "apple",
-                            options: { redirectTo: `${window.location.origin}/auth` },
+                            options: { redirectTo: `${window.location.origin}/auth${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}` },
                           });
                           setLoading(false);
                           if (error) {

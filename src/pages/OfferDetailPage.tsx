@@ -19,6 +19,7 @@ import {
   ArrowLeft, Clock, Flame, Heart, Link2, MapPin, ShoppingBag, Star, Store, Tag, Truck,
 } from "lucide-react";
 import { CATEGORY_MAP } from "./OffersMarketplace";
+import { authPath } from "@/lib/authRedirect";
 
 export default function OfferDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -102,6 +103,9 @@ export default function OfferDetailPage() {
     }
   };
 
+  // Visitante vê tudo, mas interagir pede cadastro e volta para esta oferta.
+  const requireAuth = () => navigate(authPath(`/offers/${offer.id}`));
+
   const handleSubmitReview = async () => {
     if (!rating) { toast({ title: "Selecione uma nota", variant: "destructive" }); return; }
     try {
@@ -127,7 +131,7 @@ export default function OfferDetailPage() {
           name: offer.title,
           description: offer.description || offer.title,
           image: offer.image_url || undefined,
-          url: `https://compracoletiva.lovable.app/offers/${offer.id}`,
+          url: `https://www.compracoletivapira.com.br/offers/${offer.id}`,
           offers: {
             "@type": "Offer",
             price: offerPrice.toFixed(2),
@@ -275,8 +279,12 @@ export default function OfferDetailPage() {
 
           <div className="flex gap-2">
             {canReserve ? (
-              <Button className="flex-1 gap-2 font-bold" size="lg" onClick={() => setShowReserve(true)}>
-                <ShoppingBag className="h-5 w-5" /> Reservar Agora
+              <Button
+                className="flex-1 gap-2 font-bold"
+                size="lg"
+                onClick={() => (user ? setShowReserve(true) : requireAuth())}
+              >
+                <ShoppingBag className="h-5 w-5" /> {user ? "Reservar Agora" : "Cadastre-se para reservar"}
               </Button>
             ) : (
               <Button
@@ -285,7 +293,7 @@ export default function OfferDetailPage() {
                 variant={hasInterest ? "secondary" : "default"}
                 onClick={() => {
                   if (!user) {
-                    toast({ title: "Faça login para demonstrar interesse", variant: "destructive" });
+                    requireAuth();
                     return;
                   }
                   toggleInterest.mutate(undefined, {
@@ -331,6 +339,16 @@ export default function OfferDetailPage() {
           <h2 className="font-display text-xl font-bold">Avaliações</h2>
 
           {/* Submit review form */}
+          {!user && (
+            <div className="rounded-xl border bg-card p-4 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Entre ou cadastre-se grátis para ver as avaliações e deixar a sua.
+              </p>
+              <Button size="sm" onClick={requireAuth}>
+                Entrar ou cadastrar
+              </Button>
+            </div>
+          )}
           {user && (
             <div className="rounded-xl border bg-card p-4 space-y-3">
               <p className="text-sm font-semibold">Deixe sua avaliação</p>
@@ -360,9 +378,9 @@ export default function OfferDetailPage() {
                 <ReviewCard key={r.id} review={r} />
               ))}
             </div>
-          ) : (
+          ) : user ? (
             <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda. Seja o primeiro!</p>
-          )}
+          ) : null}
         </section>
 
         {showReserve && (

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { usePlatformSettings } from "@/hooks/usePlatformSettings";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { PageTransition } from "@/components/PageTransition";
@@ -18,6 +18,7 @@ import { ArrowLeft, Store, Shield, LogOut, Wallet, Package, User } from "lucide-
 import { BottomNav } from "@/components/BottomNav";
 import { PromoBanner } from "@/components/PromoBanner";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
+import { authPath } from "@/lib/authRedirect";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -92,6 +93,7 @@ function AuthHeader({
 }) {
   const { user, roles, signOut, refreshRoles } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { data: settings } = usePlatformSettings();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
@@ -116,7 +118,7 @@ function AuthHeader({
         <div className="flex items-center gap-3">
           {title ? (
             <>
-              <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
+              <Button variant="ghost" size="icon" onClick={() => navigate(user ? "/" : "/offers")}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <h1 className="font-display text-xl font-bold text-primary">{title}</h1>
@@ -124,7 +126,7 @@ function AuthHeader({
           ) : (
             <h1
               className="font-display text-2xl font-bold text-primary cursor-pointer"
-              onClick={() => navigate("/")}
+              onClick={() => navigate(user ? "/" : "/offers")}
             >
               {settings?.logo_url ? (
                 <img src={settings.logo_url} alt="Logo" className="h-8 w-auto object-contain" />
@@ -135,6 +137,15 @@ function AuthHeader({
 
         <div className="flex items-center gap-3">
           {headerRight}
+          {!user ? (
+            <Button
+              size="sm"
+              onClick={() => navigate(authPath(location.pathname + location.search))}
+            >
+              Entrar ou cadastrar
+            </Button>
+          ) : (
+          <>
           <NotificationBell />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -190,6 +201,8 @@ function AuthHeader({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </>
+          )}
         </div>
       </div>
     </header>
