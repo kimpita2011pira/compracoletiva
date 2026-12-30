@@ -612,7 +612,7 @@ function OfferCard({ offer, onReserve }: { offer: OfferWithVendor; onReserve: (o
 
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/offers/${offer.id}`;
+    const url = `${window.location.origin}/offers/${offer.id}?v=${Date.now().toString(36)}`; // link novo fura o cache de previa do WhatsApp
     const text = `🔥 ${offer.title} com ${discount}% OFF! De R$ ${offer.original_price.toFixed(2).replace(".", ",")} por R$ ${offer.offer_price.toFixed(2).replace(".", ",")}. Confira:`;
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank");
   };

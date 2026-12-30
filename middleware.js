@@ -80,7 +80,10 @@ export default async function middleware(request) {
     }
   }
 
-  const pageUrl = `${origin}/offers/${offerId}`;
+  // og:url igual ao link compartilhado (com o parametro novo), senao o
+  // WhatsApp volta para o endereco antigo e reaproveita a previa em cache.
+  const version = url.searchParams.get("v");
+  const pageUrl = `${origin}/offers/${offerId}${version ? `?v=${encodeURIComponent(version)}` : ""}`;
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -92,6 +95,7 @@ export default async function middleware(request) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${esc(image)}">
+<meta property="og:image:alt" content="${esc(title)}">
 <meta property="og:url" content="${esc(pageUrl)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
@@ -105,7 +109,7 @@ export default async function middleware(request) {
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, s-maxage=300, stale-while-revalidate=600",
+      "cache-control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
     },
   });
 }

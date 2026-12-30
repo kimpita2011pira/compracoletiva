@@ -87,16 +87,19 @@ export default function OfferDetailPage() {
     ? reviews.reduce((s, r) => s + toNumber(r.rating), 0) / reviews.length
     : 0;
 
-  const shareUrl = `${window.location.origin}/offers/${offer.id}`;
+  // Parametro novo a cada compartilhamento: o WhatsApp guarda a previa do
+  // link antigo em cache, entao link novo forca buscar foto/titulo atuais.
+  const buildShareUrl = () =>
+    `${window.location.origin}/offers/${offer.id}?v=${Date.now().toString(36)}`;
   const shareText = `🔥 ${offer.title} com ${discount}% de desconto! De R$ ${originalPrice.toFixed(2).replace(".", ",")} por R$ ${offerPrice.toFixed(2).replace(".", ",")}. Confira:`;
 
   const handleShareWhatsApp = () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`, "_blank");
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${buildShareUrl()}`)}`, "_blank");
   };
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(buildShareUrl());
       toast({ title: "Link copiado! 📋" });
     } catch {
       toast({ title: "Erro ao copiar link", variant: "destructive" });
